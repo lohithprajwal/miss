@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Open When You Miss Me</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --peach: #FFDAB9;
+            --lavender: #E6E6FA;
+            --glass: rgba(255, 255, 255, 0.4);
+            --gold: #FFD700;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--peach), var(--lavender));
+            font-family: 'Quicksand', sans-serif;
+            overflow: hidden;
+            color: #5d5d5d;
+        }
+
+        /* UI Container */
+        #app-container {
+            width: 90%;
+            max-width: 350px;
+            height: 80vh;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+            z-index: 10;
+            position: relative;
+        }
+
+        h1 { font-size: 1.4rem; font-weight: 600; margin: 0; text-align: center; }
+
+        /* Tic Tac Toe */
+        #game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 240px;
+            transition: opacity 1s ease, filter 1s ease;
+        }
+
+        .cell {
+            width: 70px;
+            height: 70px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .cell.winning {
+            box-shadow: 0 0 15px var(--gold);
+            border: 2px solid var(--gold);
+            color: var(--gold);
+        }
+
+        /* Flower SVG */
+        #flower-stage {
+            display: none;
+            width: 200px;
+            height: 250px;
+            position: relative;
+        }
+
+        .stem {
+            stroke: #90BE6D;
+            stroke-width: 4;
+            stroke-dasharray: 200;
+            stroke-dashoffset: 200;
+            fill: none;
+            stroke-linecap: round;
+        }
+
+        .petal {
+            fill: #FFB7B2;
+            transform-origin: center;
+            transform: scale(0);
+        }
+
+        .center {
+            fill: #FFEA00;
+            opacity: 0;
+        }
+
+        /* Slider Styles */
+        #slider-container {
+            width: 100%;
+            display: none;
+            text-align: center;
+            animation: fadeIn 1s forwards;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 80%;
+            background: transparent;
+            margin-top: 20px;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 25px;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            background: #FF9AA2;
+            border-radius: 50%;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* Photo Rain */
+        .photo-polaroid {
+            position: absolute;
+            width: 80px;
+            height: 100px;
+            background: white;
+            padding: 5px 5px 15px 5px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            border: 1px solid #eee;
+            z-index: 1;
+            bottom: -150px;
+        }
+
+        .photo-inner {
+            width: 100%;
+            height: 70%;
+            background: #ddd; /* Placeholder color */
+        }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        @keyframes growStem { to { stroke-dashoffset: 0; } }
+
+        @keyframes floatUp {
+            to {
+                transform: translateY(-120vh) rotate(var(--rot));
+            }
+        }
+
+        .bloom-active .stem { animation: growStem 1.5s ease forwards; }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <h1 id="status-text">I miss you... let's play?</h1>
+        
+        <div id="game-board">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <div id="flower-stage">
+            <svg viewBox="0 0 100 150" width="100%" height="100%">
+                <path class="stem" d="M50,150 Q45,100 50,50" />
+                <circle class="petal" cx="50" cy="30" r="15" />
+                <circle class="petal" cx="70" cy="40" r="15" />
+                <circle class="petal" cx="70" cy="60" r="15" />
+                <circle class="petal" cx="50" cy="70" r="15" />
+                <circle class="petal" cx="30" cy="60" r="15" />
+                <circle class="petal" cx="30" cy="40" r="15" />
+                <circle class="center" cx="50" cy="50" r="8" />
+            </svg>
+        </div>
+
+        <div id="slider-container">
+            <p>How much do you miss me?</p>
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; padding: 0 30px;">
+                <span>A little</span>
+                <span>To the Moon</span>
+            </div>
+            <input type="range" id="miss-slider" min="0" max="100" value="0">
+        </div>
+    </div>
+
+    <script>
+        const cells = document.querySelectorAll('.cell');
+        const board = document.getElementById('game-board');
+        const statusText = document.getElementById('status-text');
+        const flowerStage = document.getElementById('flower-stage');
+        const sliderContainer = document.getElementById('slider-container');
+        const slider = document.getElementById('miss-slider');
+
+        let gameState = ["", "", "", "", "", "", "", "", ""];
+        let gameActive = true;
+
+        const winConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
+        ];
+
+        // 1. Rigged Game Logic
+        cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+
+        function handleCellClick(e) {
+            const index = e.target.getAttribute('data-index');
+            if (gameState[index] !== "" || !gameActive) return;
+
+            makeMove(index, "X");
+            if (checkWin()) return;
+
+            // AI Move (Intentionally picks the first available spot, never blocks)
+            setTimeout(aiMove, 400);
+        }
+
+        function makeMove(index, player) {
+            gameState[index] = player;
+            cells[index].innerText = player;
+        }
+
+        function aiMove() {
+            if (!gameActive) return;
+            const emptyIndices = gameState.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+            if (emptyIndices.length > 0) {
+                // Rigged: Just take the last available spot so user wins faster
+                makeMove(emptyIndices[emptyIndices.length - 1], "O");
+                checkWin();
+            }
+        }
+
+        function checkWin() {
+            for (let condition of winConditions) {
+                const [a, b, c] = condition;
+                if (gameState[a] === "X" && gameState[b] === "X" && gameState[c] === "X") {
+                    handleWin(condition);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // 2. Win & Flower Bloom
+        function handleWin(indices) {
+            gameActive = false;
+            indices.forEach(i => cells[i].classList.add('winning'));
+            statusText.innerText = "You won my heart! ✨";
+
+            setTimeout(() => {
+                board.style.opacity = '0';
+                setTimeout(() => {
+                    board.style.display = 'none';
+                    startBloom();
+                }, 1000);
+            }, 1000);
+        }
+
+        function startBloom() {
+            flowerStage.style.display = 'block';
+            flowerStage.classList.add('bloom-active');
+
+            // Petals pop in one by one after stem
+            const petals = document.querySelectorAll('.petal');
+            petals.forEach((p, i) => {
+                setTimeout(() => {
+                    p.style.transition = "transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
+                    p.style.transform = "scale(1)";
+                }, 1500 + (i * 300));
+            });
+
+            // Center fades in last
+            setTimeout(() => {
+                document.querySelector('.center').style.transition = "opacity 1s";
+                document.querySelector('.center').style.opacity = "1";
+                showSlider();
+            }, 1500 + (petals.length * 300));
+        }
+
+        // 3. Slider & Photo Rain
+        function showSlider() {
+            sliderContainer.style.display = 'block';
+        }
+
+        slider.addEventListener('input', () => {
+            if (slider.value == 100) {
+                triggerPhotoRain();
+                slider.disabled = true;
+            }
+        });
+
+       const myImages = [
+    'photo1.jpg', 
+    'photo2.jpg', 
+    'photo3.jpg',
+    'photo4.jpg',
+    'photo5.jpg',
+    'photo6.jpg',
+    'photo7.jpg',
+    'photo8.jpg',
+    'photo9.jpg',
+    'photo10.jpg',
+    'photo11.jpg',
+];
+
+function triggerPhotoRain() {
+    statusText.innerText = "I miss you more! ❤️";
+    // This loops through your specific array of images
+    myImages.forEach((url, i) => {
+        setTimeout(() => createPhoto(url), i * 400);
+    });
+}
+
+function createPhoto(url) {
+    const photo = document.createElement('div');
+    photo.className = 'photo-polaroid';
+    
+    const inner = document.createElement('div');
+    inner.className = 'photo-inner';
+    
+    // This line adds your photo!
+    inner.style.backgroundImage = `url('${url}')`;
+    inner.style.backgroundSize = "cover";
+    inner.style.backgroundPosition = "center";
+    
+    photo.appendChild(inner);
+    
+    const randomX = Math.random() * 70 + 5; // Keeps photos within screen bounds
+    const rotation = (Math.random() - 0.5) * 40; 
+    
+    photo.style.left = randomX + '%';
+    photo.style.setProperty('--rot', rotation + 'deg');
+    photo.style.animation = `floatUp 5s linear forwards`; // Slower, romantic float
+    
+    document.body.appendChild(photo);
+    
+    // Cleanup after animation finishes
+    setTimeout(() => photo.remove(), 5000);
+}
+    </script>
+</body>
+</html>
